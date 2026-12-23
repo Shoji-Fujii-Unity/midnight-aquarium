@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04101d">
+<title>真夜中のアクアリウム | Midnight Aquarium</title>
+<meta name="description" content="横長画面で遊ぶHTML恋愛シミュレーション。閉館寸前の水族館で、一夜限りの深夜開館を。JA/EN対応・ローカルセーブ・サウンドOn/Off。">
+
+<!-- ===== ライブラリ（ネットから取得 / CDN） ===== -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Shippori+Mincho:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============== ゲーム画面 ============== -->
+  <div id="stage">
+    <div id="bgLayerBack" class="layer"></div>
+    <div id="bgLayer" class="layer"></div>
+    <div id="cgLayer" class="layer"></div>
+    <div id="spriteLayer" class="layer">
+      <div class="slot pos-left"><img alt=""><div class="sil"><span></span></div></div>
+      <div class="slot pos-center"><img alt=""><div class="sil"><span></span></div></div>
+      <div class="slot pos-right"><img alt=""><div class="sil"><span></span></div></div>
+    </div>
+    <canvas id="fxCanvas" class="layer" aria-hidden="true"></canvas>
+    <div id="rain" aria-hidden="true"></div>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <div id="hud">
+      <div id="sceneTag"></div>
+      <div id="hudBtns">
+        <button id="btnMute" class="hudbtn icon" type="button" title="Sound On/Off">♪</button>
+        <button id="btnAuto" class="hudbtn" type="button">AUTO</button>
+        <button id="btnSkip" class="hudbtn" type="button">SKIP</button>
+        <button id="btnLog" class="hudbtn" type="button">LOG</button>
+        <button id="btnMenu" class="hudbtn menu" type="button">MENU</button>
+      </div>
+    </div>
+    <div id="affWrap" hidden>
+      <span id="affName"></span>
+      <div id="affBar"><i id="affFill"></i></div>
+      <span id="affPop" aria-hidden="true"></span>
+    </div>
+
+    <div id="tapZone" aria-hidden="true"></div>
+  </div>
+
+  <div id="talk" hidden>
+    <div class="talk-topline" aria-hidden="true"></div>
+    <div id="speakerName"></div>
+    <p id="text"></p>
+    <div id="nextDot" hidden>▼</div>
+  </div>
+
+  <div id="choices" hidden></div>
+
+  <!-- ============== 章タイトルカード ============== -->
+  <div id="chapterCard" hidden>
+    <div class="inner">
+      <p class="ch-ornament" aria-hidden="true">― ✦ ―</p>
+      <h2 id="chapterTitle"></h2>
+      <p class="hint" data-i18n="tapToNext"></p>
+    </div>
+  </div>
+
+  <!-- ============== タイトル画面 ============== -->
+  <div id="titleScreen" class="screen">
+    <div class="bg" id="titleBg"></div>
+    <canvas id="titleCanvas" class="layer" aria-hidden="true"></canvas>
+    <button id="btnTitleMute" class="title-mute" type="button" title="Sound On/Off">♪ ON</button>
+    <div class="inner toplow">
+      <div class="logoCol">
+        <p class="en-logo">Midnight Aquarium</p>
+        <h1 class="ja-logo">真夜中の<br>アクアリウム</h1>
+        <p class="tag" data-i18n="tagline"></p>
+        <div id="titleCameos" class="cameos" aria-hidden="true"></div>
+      </div>
+      <div class="btnCol">
+        <button id="btnStart" class="big" type="button"><span data-i18n="newGame"></span></button>
+        <button id="btnContinue" class="big secondary" type="button"><span data-i18n="continue"></span></button>
+        <button id="btnTitleMenu" class="glassbtn" type="button"><span data-i18n="settings"></span></button>
+        <p id="clearList" class="clearlist"></p>
+        <p class="ver">v1.2.0 · Enhanced Edition</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== キャラ選択 ============== -->
+  <div id="charSelect" class="screen" hidden>
+    <div class="inner">
+      <h2 data-i18n="charSelectTitle"></h2>
+      <p class="sub" data-i18n="charSelectSub"></p>
+      <div id="charCards"></div>
+      <button class="ghost small" id="btnCharBack" type="button" data-i18n="back"></button>
+    </div>
+  </div>
+
+  <!-- ============== 終了画面 ============== -->
+  <div id="endScreen" class="screen" hidden>
+    <div class="inner end-inner">
+      <div id="endCgPreview" class="end-cg"></div>
+      <p id="endType" class="endtype"></p>
+      <h2 id="endTitle"></h2>
+      <p id="endChar" class="endsub"></p>
+      <div class="btns row">
+        <button id="btnEndTitle" class="big" type="button" data-i18n="returnTitle"></button>
+        <button id="btnEndLoad" class="glassbtn" type="button" data-i18n="load"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== メニュー（セーブ/ロード/設定） ============== -->
+  <div id="menuScreen" class="screen panel" hidden>
+    <div class="inner">
+      <div class="panelhead">
+        <h2 data-i18n="menu"></h2>
+        <button class="ghost" id="btnMenuClose" type="button">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="save" type="button" data-i18n="save"></button>
+        <button class="tab" data-tab="load" type="button" data-i18n="load"></button>
+        <button class="tab" data-tab="config" type="button" data-i18n="settings"></button>
+      </div>
+      <div class="tabbody" id="tabSave"></div>
+      <div class="tabbody" id="tabLoad" hidden></div>
+      <div class="tabbody" id="tabConfig" hidden></div>
+      <div class="panelfoot">
+        <button class="ghost" id="btnToTitle" type="button" data-i18n="returnTitle"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== バックログ ============== -->
+  <div id="logScreen" class="screen panel" hidden>
+    <div class="inner">
+      <div class="panelhead"><h2 data-i18n="backlog"></h2><button class="ghost" id="btnLogClose" type="button">✕</button></div>
+      <div class="tabbody" id="logBody"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- ============== 横向き推奨ガイド（スマホ縦持ち時） ============== -->
+  <div id="rotateHint">
+    <div class="phone"><i></i></div>
+    <p class="jp">横向きにすると始まります</p>
+    <p class="ep">Rotate your device to landscape</p>
+  </div>
+</div>
+
+<!-- ============== データ & エンジン（順序重要・クラシックスクリプト） ============== -->
+<script src="data/images.js"></script>
+<script src="js/i18n.js"></script>
+<script src="data/story-common.js"></script>
+<script src="js/story/char_neru.js"></script>
+<script src="js/story/char_utai.js"></script>
+<script src="js/story/char_kanae.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
